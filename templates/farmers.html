@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Farmers — SmartAgriHub{% endblock %}
+{% block page_title %}Farmers{% endblock %}
+
+{% block content %}
+
+<!-- ADD FARMER FORM -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-title">
+    <span></span> Register New Farmer
+  </div>
+  <form method="POST" action="{{ url_for('add_farmer') }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="name">Full Name *</label>
+        <input type="text" id="name" name="name" placeholder="e.g. Rajesh Kumar" required>
+      </div>
+      <div class="form-group">
+        <label for="location">Location *</label>
+        <input type="text" id="location" name="location" placeholder="e.g. Lucknow, UP" required>
+      </div>
+      <div class="form-group">
+        <label for="contact">Contact Number *</label>
+        <input type="text" id="contact" name="contact" placeholder="e.g. 9876543210" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" placeholder="e.g. farmer@gmail.com">
+      </div>
+      <div class="form-group">
+        <label for="aadhaar">Aadhaar Number</label>
+        <input type="text" id="aadhaar" name="aadhaar" placeholder="12-digit Aadhaar" maxlength="12">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Add Farmer</button>
+    </div>
+  </form>
+</div>
+
+<!-- FARMERS TABLE -->
+<div class="card">
+  <div class="card-title">
+    <span></span> All Registered Farmers
+    <span class="badge badge-green" style="margin-left: auto;">{{ farmers|length }} records</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Location</th>
+          <th>Contact</th>
+          <th>Email</th>
+          <th>Aadhaar</th>
+          <th>Registered</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in farmers %}
+        <tr>
+          <td>{{ f.FarmerID }}</td>
+          <td><strong>{{ f.Name }}</strong></td>
+          <td>{{ f.Location }}</td>
+          <td>{{ f.Contact }}</td>
+          <td>{{ f.Email or '—' }}</td>
+          <td>{{ f.AadhaarNo or '—' }}</td>
+          <td>{{ f.RegDate }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="table-empty">No farmers registered yet. Add one above!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SQL HINT -->
+  <div class="sql-hint">
+    <div class="sql-hint-label">SQL Query behind this table</div>
+    <code>SELECT FarmerID, Name, Location, Contact, Email, AadhaarNo, RegDate
+FROM Farmers
+ORDER BY FarmerID;</code>
+  </div>
+</div>
+
+{% endblock %}

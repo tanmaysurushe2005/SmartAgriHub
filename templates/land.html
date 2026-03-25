@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Land Details — SmartAgriHub{% endblock %}
+{% block page_title %}Land Details{% endblock %}
+
+{% block content %}
+
+<!-- ADD LAND FORM -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-title">
+    <span></span> Register New Land Parcel
+  </div>
+  <form method="POST" action="{{ url_for('add_land') }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="farmer_id">Farmer *</label>
+        <select id="farmer_id" name="farmer_id" required>
+          <option value="">— Select Farmer —</option>
+          {% for f in farmers %}
+          <option value="{{ f.FarmerID }}">{{ f.Name }} (ID: {{ f.FarmerID }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="area">Area (Acres) *</label>
+        <input type="number" id="area" name="area" step="0.01" min="0.01" placeholder="e.g. 5.50" required>
+      </div>
+      <div class="form-group">
+        <label for="village">Village *</label>
+        <input type="text" id="village" name="village" placeholder="e.g. Bakshi Ka Talab" required>
+      </div>
+      <div class="form-group">
+        <label for="district">District *</label>
+        <input type="text" id="district" name="district" placeholder="e.g. Lucknow" required>
+      </div>
+      <div class="form-group">
+        <label for="state">State</label>
+        <input type="text" id="state" name="state" value="Karnataka" placeholder="e.g. Uttar Pradesh">
+      </div>
+      <div class="form-group">
+        <label for="soil_type">Soil Type *</label>
+        <select id="soil_type" name="soil_type" required>
+          <option value="Alluvial">Alluvial</option>
+          <option value="Black">Black</option>
+          <option value="Red">Red</option>
+          <option value="Laterite">Laterite</option>
+          <option value="Sandy">Sandy</option>
+          <option value="Clay">Clay</option>
+          <option value="Loamy">Loamy</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="irrigation">Irrigation Type *</label>
+        <select id="irrigation" name="irrigation" required>
+          <option value="Rainfed">Rainfed</option>
+          <option value="Canal">Canal</option>
+          <option value="Borewell">Borewell</option>
+          <option value="Drip">Drip</option>
+          <option value="Sprinkler">Sprinkler</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Add Land</button>
+    </div>
+  </form>
+</div>
+
+<!-- LAND TABLE -->
+<div class="card">
+  <div class="card-title">
+    <span></span> All Land Parcels
+    <span class="badge badge-green" style="margin-left: auto;">{{ lands|length }} records</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Land ID</th>
+          <th>Farmer</th>
+          <th>Area (Acres)</th>
+          <th>Village</th>
+          <th>District</th>
+          <th>State</th>
+          <th>Soil Type</th>
+          <th>Irrigation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in lands %}
+        <tr>
+          <td>{{ l.LandID }}</td>
+          <td><strong>{{ l.FarmerName }}</strong></td>
+          <td>{{ l.AreaInAcres }}</td>
+          <td>{{ l.Village }}</td>
+          <td>{{ l.District }}</td>
+          <td>{{ l.State }}</td>
+          <td><span class="badge badge-amber">{{ l.SoilType }}</span></td>
+          <td><span class="badge badge-blue">{{ l.IrrigationType }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="table-empty">No land records yet. Add one above!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SQL HINT -->
+  <div class="sql-hint">
+    <div class="sql-hint-label">SQL Query behind this table</div>
+    <code>SELECT L.LandID, F.Name AS FarmerName, L.AreaInAcres,
+       L.Village, L.District, L.State,
+       L.SoilType, L.IrrigationType
+FROM LandDetails L
+JOIN Farmers F ON L.FarmerID = F.FarmerID
+ORDER BY L.LandID;</code>
+  </div>
+</div>
+
+{% endblock %}

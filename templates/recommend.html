@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Crop Recommendation — SmartAgriHub{% endblock %}
+{% block page_title %}Crop Recommendation{% endblock %}
+
+{% block content %}
+
+<!-- LAND SELECTOR -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-title">
+    <span></span> Select Land for Crop Recommendation
+  </div>
+  <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 14px;">
+    Choose a land parcel to see which crops match its soil NPK profile.
+    The system calls the <strong>RecommendCrop(landID)</strong> MySQL function.
+  </p>
+  <form method="GET" action="" id="recommend-form">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="land_select">Land Parcel *</label>
+        <select id="land_select" name="land_id" required
+                onchange="if(this.value) window.location.href='/recommend/' + this.value;">
+          <option value="">— Select Land —</option>
+          {% for l in lands %}
+          <option value="{{ l.LandID }}"
+            {% if selected_land and selected_land.LandID == l.LandID %}selected{% endif %}>
+            Land #{{ l.LandID }} — {{ l.FarmerName }}, {{ l.Village }}, {{ l.District }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if selected_land %}
+<!-- SOIL DATA FOR SELECTED LAND -->
+<div class="stats-row" style="margin-bottom: 24px;">
+  <div class="stat-card">
+    <div class="stat-label">Farmer</div>
+    <div class="stat-value" style="font-size: 20px;">{{ selected_land.FarmerName }}</div>
+    <div class="stat-sub">{{ selected_land.Village }}, {{ selected_land.District }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Nitrogen</div>
+    <div class="stat-value">{{ selected_land.Nitrogen }}</div>
+    <div class="stat-sub">kg/ha</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">Phosphorus</div>
+    <div class="stat-value">{{ selected_land.Phosphorus }}</div>
+    <div class="stat-sub">kg/ha</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label">Potassium</div>
+    <div class="stat-value">{{ selected_land.Potassium }}</div>
+    <div class="stat-sub">kg/ha</div>
+  </div>
+</div>
+
+<!-- RECOMMENDATION RESULT -->
+{% if result %}
+<div class="result-box" style="margin-bottom: 24px;">
+  <div class="result-icon">🌾</div>
+  <div>
+    <div class="result-label">Best Recommended Crop (via MySQL Function)</div>
+    <div class="result-value">{{ result.CropName }}</div>
+  </div>
+</div>
+
+<!-- SQL HINT for function call -->
+<div class="sql-hint" style="margin-bottom: 24px;">
+  <div class="sql-hint-label">MySQL Function Call</div>
+  <code>SELECT RecommendCrop({{ selected_land.LandID }}) AS CropName;
+
+-- Function logic: finds the crop with the highest MSP
+-- whose ideal NPK range matches this soil's values.</code>
+</div>
+{% endif %}
+
+<!-- ALL MATCHING CROPS TABLE -->
+{% if all_matches %}
+<div class="card">
+  <div class="card-title">
+    <span></span> All Matching Crops for Land #{{ selected_land.LandID }}
+    <span class="badge badge-green" style="margin-left: auto;">{{ all_matches|length }} matches</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Crop Name</th>
+          <th>Season</th>
+          <th>MSP (₹/quintal)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in all_matches %}
+        <tr>
+          <td><strong>{{ c.CropName }}</strong></td>
+          <td><span class="badge badge-blue">{{ c.Season }}</span></td>
+          <td>₹{{ c.BasePrice }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SQL HINT -->
+  <div class="sql-hint">
+    <div class="sql-hint-label">SQL Nested Query behind this table</div>
+    <code>SELECT C.Name AS CropName, C.Season, C.BasePrice
+FROM Crops C, SoilReports S
+WHERE S.LandID = {{ selected_land.LandID }}
+  AND S.Nitrogen   BETWEEN C.MinNitrogen   AND C.MaxNitrogen
+  AND S.Phosphorus BETWEEN C.MinPhosphorus AND C.MaxPhosphorus
+  AND S.Potassium  BETWEEN C.MinPotassium  AND C.MaxPotassium
+ORDER BY C.BasePrice DESC;</code>
+  </div>
+</div>
+{% endif %}
+
+{% else %}
+<!-- No land selected yet -->
+<div class="card">
+  <div class="card-title">
+    <span class="card-icon">ℹ️</span> How It Works
+  </div>
+  <p style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.8;">
+    1. Select a land parcel from the dropdown above.<br>
+    2. The system reads the latest soil report (NPK values) for that land.<br>
+    3. It calls the <strong>RecommendCrop(landID)</strong> MySQL function.<br>
+    4. The function matches soil NPK against each crop's ideal range.<br>
+    5. The best matching crop (highest MSP) is returned as the recommendation.
+  </p>
+</div>
+{% endif %}
+
+{% endblock %}

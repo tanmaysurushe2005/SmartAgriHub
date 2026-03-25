@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Soil Reports — SmartAgriHub{% endblock %}
+{% block page_title %}Soil Reports{% endblock %}
+
+{% block content %}
+
+<!-- ADD SOIL REPORT FORM -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-title">
+    <span></span> Add New Soil Report
+  </div>
+  <form method="POST" action="{{ url_for('add_soil') }}">
+    <div class="form-grid three">
+      <div class="form-group full">
+        <label for="land_id">Land Parcel *</label>
+        <select id="land_id" name="land_id" required>
+          <option value="">— Select Land —</option>
+          {% for l in lands %}
+          <option value="{{ l.LandID }}">Land #{{ l.LandID }} — {{ l.FarmerName }}, {{ l.Village }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="nitrogen">Nitrogen (kg/ha) *</label>
+        <input type="number" id="nitrogen" name="nitrogen" step="0.01" min="0" placeholder="e.g. 135.00" required>
+      </div>
+      <div class="form-group">
+        <label for="phosphorus">Phosphorus (kg/ha) *</label>
+        <input type="number" id="phosphorus" name="phosphorus" step="0.01" min="0" placeholder="e.g. 65.00" required>
+      </div>
+      <div class="form-group">
+        <label for="potassium">Potassium (kg/ha) *</label>
+        <input type="number" id="potassium" name="potassium" step="0.01" min="0" placeholder="e.g. 50.00" required>
+      </div>
+      <div class="form-group">
+        <label for="ph">pH (0–14) *</label>
+        <input type="number" id="ph" name="ph" step="0.1" min="0" max="14" placeholder="e.g. 7.2" required>
+      </div>
+      <div class="form-group">
+        <label for="organic_carbon">Organic Carbon (%)</label>
+        <input type="number" id="organic_carbon" name="organic_carbon" step="0.01" min="0" placeholder="e.g. 0.65">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save Soil Report</button>
+    </div>
+  </form>
+</div>
+
+<!-- SOIL REPORTS TABLE -->
+<div class="card">
+  <div class="card-title">
+    <span></span> All Soil Reports
+    <span class="badge badge-green" style="margin-left: auto;">{{ reports|length }} records</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Report ID</th>
+          <th>Farmer</th>
+          <th>Land</th>
+          <th>Village</th>
+          <th>N (kg/ha)</th>
+          <th>P (kg/ha)</th>
+          <th>K (kg/ha)</th>
+          <th>pH</th>
+          <th>OC %</th>
+          <th>Test Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td>{{ r.ReportID }}</td>
+          <td><strong>{{ r.FarmerName }}</strong></td>
+          <td>#{{ r.LandID }}</td>
+          <td>{{ r.Village }}</td>
+          <td>{{ r.Nitrogen }}</td>
+          <td>{{ r.Phosphorus }}</td>
+          <td>{{ r.Potassium }}</td>
+          <td>{{ r.pH }}</td>
+          <td>{{ r.OrganicCarbon or '—' }}</td>
+          <td>{{ r.TestDate }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="table-empty">No soil reports yet. Add one above!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SQL HINT -->
+  <div class="sql-hint">
+    <div class="sql-hint-label">SQL Query behind this table</div>
+    <code>SELECT S.ReportID, F.Name AS FarmerName,
+       L.LandID, L.Village, L.District,
+       S.Nitrogen, S.Phosphorus, S.Potassium,
+       S.pH, S.OrganicCarbon, S.TestDate
+FROM SoilReports S
+JOIN LandDetails L ON S.LandID   = L.LandID
+JOIN Farmers F     ON L.FarmerID = F.FarmerID
+ORDER BY S.TestDate DESC;</code>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Buyers — SmartAgriHub{% endblock %}
+{% block page_title %}Buyers{% endblock %}
+
+{% block content %}
+
+<!-- ADD BUYER FORM -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-title">
+    <span></span> Register New Buyer
+  </div>
+  <form method="POST" action="{{ url_for('add_buyer') }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="name">Buyer / Company Name *</label>
+        <input type="text" id="name" name="name" placeholder="e.g. Amit Agarwal" required>
+      </div>
+      <div class="form-group">
+        <label for="location">Location *</label>
+        <input type="text" id="location" name="location" placeholder="e.g. Delhi" required>
+      </div>
+      <div class="form-group">
+        <label for="contact">Contact Number *</label>
+        <input type="text" id="contact" name="contact" placeholder="e.g. 9111222333" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" placeholder="e.g. buyer@company.com">
+      </div>
+      <div class="form-group">
+        <label for="company">Company Name</label>
+        <input type="text" id="company" name="company" placeholder="e.g. AgriMart Trading Co.">
+      </div>
+      <div class="form-group">
+        <label for="buyer_type">Buyer Type *</label>
+        <select id="buyer_type" name="buyer_type" required>
+          <option value="Wholesaler">Wholesaler</option>
+          <option value="Retailer">Retailer</option>
+          <option value="Government">Government</option>
+          <option value="Exporter">Exporter</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Add Buyer</button>
+    </div>
+  </form>
+</div>
+
+<!-- BUYERS TABLE -->
+<div class="card">
+  <div class="card-title">
+    <span class="card-icon">🛒</span> All Registered Buyers
+    <span class="badge badge-green" style="margin-left: auto;">{{ buyers|length }} records</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Location</th>
+          <th>Contact</th>
+          <th>Company</th>
+          <th>Type</th>
+          <th>Registered</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in buyers %}
+        <tr>
+          <td>{{ b.BuyerID }}</td>
+          <td><strong>{{ b.Name }}</strong></td>
+          <td>{{ b.Location }}</td>
+          <td>{{ b.Contact }}</td>
+          <td>{{ b.CompanyName or '—' }}</td>
+          <td>
+            {% if b.BuyerType == 'Government' %}
+              <span class="badge badge-blue">{{ b.BuyerType }}</span>
+            {% elif b.BuyerType == 'Exporter' %}
+              <span class="badge badge-amber">{{ b.BuyerType }}</span>
+            {% elif b.BuyerType == 'Retailer' %}
+              <span class="badge badge-green">{{ b.BuyerType }}</span>
+            {% else %}
+              <span class="badge badge-green">{{ b.BuyerType }}</span>
+            {% endif %}
+          </td>
+          <td>{{ b.RegDate }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="table-empty">No buyers registered yet. Add one above!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SQL HINT -->
+  <div class="sql-hint">
+    <div class="sql-hint-label">SQL Query behind this table</div>
+    <code>SELECT BuyerID, Name, Location, Contact, Email,
+       CompanyName, BuyerType, RegDate
+FROM Buyers
+ORDER BY BuyerID;</code>
+  </div>
+</div>
+
+{% endblock %}

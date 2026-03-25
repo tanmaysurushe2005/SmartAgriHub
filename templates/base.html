@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}SmartAgriHub{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">🌾</span>
+      <div>
+        <div class="brand-name">SmartAgriHub</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="{{ url_for('index') }}" class="nav-item {% if request.endpoint == 'index' %}active{% endif %}">
+        <span class="nav-icon">⬛</span> Dashboard
+      </a>
+
+      <div class="nav-section-label">Farmer</div>
+      <a href="{{ url_for('farmers') }}" class="nav-item {% if request.endpoint == 'farmers' %}active{% endif %}">
+        <span class="nav-icon">👤</span> Farmers
+      </a>
+      <a href="{{ url_for('land') }}" class="nav-item {% if request.endpoint == 'land' %}active{% endif %}">
+        <span class="nav-icon">🗺</span> Land Details
+      </a>
+
+      <div class="nav-section-label">Soil & Crop</div>
+      <a href="{{ url_for('soil') }}" class="nav-item {% if request.endpoint == 'soil' %}active{% endif %}">
+        <span class="nav-icon">🧪</span> Soil Reports
+      </a>
+      <a href="{{ url_for('recommend') }}" class="nav-item {% if request.endpoint == 'recommend' %}active{% endif %}">
+        <span class="nav-icon">🌱</span> Crop Recommendation
+      </a>
+
+      <div class="nav-section-label">Market</div>
+      <a href="{{ url_for('buyers') }}" class="nav-item {% if request.endpoint == 'buyers' %}active{% endif %}">
+        <span class="nav-icon">🛒</span> Buyers
+      </a>
+      <a href="{{ url_for('orders') }}" class="nav-item {% if request.endpoint == 'orders' %}active{% endif %}">
+        <span class="nav-icon">📦</span> Orders
+      </a>
+
+      <div class="nav-section-label">Reports</div>
+      <a href="{{ url_for('reports') }}" class="nav-item {% if request.endpoint == 'reports' %}active{% endif %}">
+        <span class="nav-icon">📊</span> Profit Reports
+      </a>
+      <a href="{{ url_for('admin') }}" class="nav-item {% if request.endpoint == 'admin' %}active{% endif %}">
+        <span class="nav-icon">🔐</span> Admin 
+      </a>
+    </nav>
+
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+      <div class="topbar-meta">Live</div>
+    </header>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Page content -->
+    <div class="content-area">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+</body>
+</html>

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SmartAgriHub{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- STAT CARDS -->
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-label">Total Farmers</div>
+    <div class="stat-value">{{ stats.farmers }}</div>
+    <div class="stat-sub">Registered in system</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">Total Orders</div>
+    <div class="stat-value">{{ stats.orders }}</div>
+    <div class="stat-sub">Placed so far</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label">Crop Types</div>
+    <div class="stat-value">{{ stats.crops }}</div>
+    <div class="stat-sub">In database</div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-label">Soil Reports</div>
+    <div class="stat-value">{{ stats.soil }}</div>
+    <div class="stat-sub">Analysed lands</div>
+  </div>
+</div>
+
+<!-- ROW 2: Recent Farmers + Recent Orders -->
+<div class="grid-2" style="margin-bottom: 20px;">
+
+  <!-- Recent Farmers -->
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon">👤</span> Recent Farmers
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Location</th>
+            <th>Contact</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in recent_farmers %}
+          <tr>
+            <td>{{ f.FarmerID }}</td>
+            <td>{{ f.Name }}</td>
+            <td>{{ f.Location }}</td>
+            <td>{{ f.Contact }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="table-empty">No farmers added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top: 12px;">
+      <a href="{{ url_for('farmers') }}" class="btn btn-outline btn-sm">View All Farmers →</a>
+    </div>
+  </div>
+
+  <!-- Recent Orders -->
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon">📦</span> Recent Orders
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Farmer</th>
+            <th>Crop</th>
+            <th>Price (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in recent_orders %}
+          <tr>
+            <td>#{{ o.OrderID }}</td>
+            <td>{{ o.FarmerName }}</td>
+            <td>{{ o.CropName }}</td>
+            <td>{{ o.Price }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="table-empty">No orders placed yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top: 12px;">
+      <a href="{{ url_for('orders') }}" class="btn btn-outline btn-sm">View All Orders →</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ROW 3: Top Crops by Soil Match + SQL Hint -->
+<div class="grid-2">
+
+  <!-- Top selling crops -->
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon">🌾</span> Top Crops by Orders
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Crop</th>
+            <th>Total Orders</th>
+            <th>Total Revenue (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in top_crops %}
+          <tr>
+            <td>{{ c.CropName }}</td>
+            <td>{{ c.OrderCount }}</td>
+            <td>{{ c.TotalRevenue }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="table-empty">No data yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <!-- SQL Hint box — shows evaluator the query behind this table -->
+    <div class="sql-hint">
+      <div class="sql-hint-label">SQL Query behind this table</div>
+      <code>SELECT C.Name AS CropName,
+  COUNT(O.OrderID) AS OrderCount,
+  SUM(O.Price) AS TotalRevenue
+FROM Crops C
+JOIN Orders O ON C.CropID = O.CropID
+GROUP BY C.CropID, C.Name
+ORDER BY OrderCount DESC
+LIMIT 5;</code>
+    </div>
+  </div>
+
+  <!-- Avg soil fertility by location -->
+  <div class="card">
+    <div class="card-title">
+      <span class="card-icon">🧪</span> Avg Soil Fertility by Location
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Location</th>
+            <th>Avg N</th>
+            <th>Avg P</th>
+            <th>Avg K</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in soil_avg %}
+          <tr>
+            <td>{{ s.Location }}</td>
+            <td>{{ s.AvgN }}</td>
+            <td>{{ s.AvgP }}</td>
+            <td>{{ s.AvgK }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="table-empty">No soil data yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="sql-hint">
+      <div class="sql-hint-label">SQL Query behind this table</div>
+      <code>SELECT F.Location,
+  ROUND(AVG(S.Nitrogen), 2) AS AvgN,
+  ROUND(AVG(S.Phosphorus), 2) AS AvgP,
+  ROUND(AVG(S.Potassium), 2) AS AvgK
+FROM SoilReports S
+JOIN LandDetails L ON S.LandID = L.LandID
+JOIN Farmers F ON L.FarmerID = F.FarmerID
+GROUP BY F.Location
+ORDER BY AvgN DESC;</code>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

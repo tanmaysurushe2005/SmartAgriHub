@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Admin / Roles — SmartAgriHub{% endblock %}
+{% block page_title %}Admin / Roles{% endblock %}
+
+{% block content %}
+
+<!-- DATABASE OVERVIEW -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-title">
+    <span class="card-icon">🗄️</span> Database Tables Overview
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Table Name</th>
+          <th>Row Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tables %}
+        <tr>
+          <td><strong>{{ t.TableName }}</strong></td>
+          <td><span class="badge badge-green">{{ t.RowCount }} rows</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="2" class="table-empty">No table data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SQL HINT -->
+  <div class="sql-hint">
+    <div class="sql-hint-label">SQL Query behind this table</div>
+    <code>SELECT TABLE_NAME AS TableName,
+       TABLE_ROWS AS RowCount
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_SCHEMA = 'smartagrihub'
+ORDER BY TABLE_NAME;</code>
+  </div>
+</div>
+
+<!-- DCL SECTION -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-title">
+    <span class="card-icon">🔐</span> DCL — User Roles & Privileges
+    <span class="badge badge-blue" style="margin-left: auto;">Data Control Language</span>
+  </div>
+  <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 14px;">
+    These SQL commands demonstrate <strong>DCL (Data Control Language)</strong> — creating
+    users and managing their access privileges.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Privileges</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>farmer_user</strong></td>
+          <td><span class="badge badge-green">Read Only</span></td>
+          <td>SELECT on Farmers, LandDetails, SoilReports, Crops, Orders, Views</td>
+          <td>Farmers can only view data, not modify</td>
+        </tr>
+        <tr>
+          <td><strong>agri_admin</strong></td>
+          <td><span class="badge badge-red">Full Access</span></td>
+          <td>ALL PRIVILEGES on smartagrihub.*</td>
+          <td>Admin can create, modify, and delete any data</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SQL HINT -->
+  <div class="sql-hint">
+    <div class="sql-hint-label">DCL Statements (from queries.sql)</div>
+    <code>-- Create read-only user
+CREATE USER 'farmer_user'@'localhost' IDENTIFIED BY 'farmer@123';
+GRANT SELECT ON smartagrihub.Farmers TO 'farmer_user'@'localhost';
+GRANT SELECT ON smartagrihub.LandDetails TO 'farmer_user'@'localhost';
+
+-- Create admin user
+CREATE USER 'agri_admin'@'localhost' IDENTIFIED BY 'admin@456';
+GRANT ALL PRIVILEGES ON smartagrihub.* TO 'agri_admin'@'localhost';
+
+-- Revoke demo
+REVOKE SELECT ON smartagrihub.Orders FROM 'farmer_user'@'localhost';
+FLUSH PRIVILEGES;</code>
+  </div>
+</div>
+
+<!-- ORDER LOG (Trigger Audit Trail) -->
+<div class="card">
+  <div class="card-title">
+    <span class="card-icon">📜</span> Order Audit Log
+    <span class="badge badge-amber" style="margin-left: auto;">AFTER INSERT Trigger</span>
+  </div>
+  <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 14px;">
+    This table is automatically populated by the 
+    <strong>trg_after_order_insert</strong> trigger whenever a new order is placed.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Log ID</th>
+          <th>Order ID</th>
+          <th>Farmer ID</th>
+          <th>Buyer ID</th>
+          <th>Price (₹)</th>
+          <th>Timestamp</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in order_log %}
+        <tr>
+          <td>{{ log.LogID }}</td>
+          <td>#{{ log.OrderID }}</td>
+          <td>{{ log.FarmerID }}</td>
+          <td>{{ log.BuyerID }}</td>
+          <td>₹{{ log.Price }}</td>
+          <td>{{ log.LogTimestamp }}</td>
+          <td><span class="badge badge-green">{{ log.Action }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="table-empty">No audit log entries yet. Place an order to see the trigger in action!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SQL HINT -->
+  <div class="sql-hint">
+    <div class="sql-hint-label">Trigger that populates this table</div>
+    <code>CREATE TRIGGER trg_after_order_insert
+AFTER INSERT ON Orders
+FOR EACH ROW
+BEGIN
+    INSERT INTO OrderLog (OrderID, FarmerID, BuyerID,
+                          CropID, Price, LogTimestamp, Action)
+    VALUES (NEW.OrderID, NEW.FarmerID, NEW.BuyerID,
+            NEW.CropID, NEW.Price, NOW(), 'INSERT');
+END;</code>
+  </div>
+</div>
+
+{% endblock %}
