@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+
+{% block title %}ML Crop Recommendation{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-lg-10">
+            <h2 class="mb-1"><i class="fas fa-brain"></i> Smart Crop Recommendation (ML)</h2>
+            <p class="text-muted">AI-powered crop suggestion based on soil parameters and environmental factors</p>
+        </div>
+    </div>
+
+    <!-- Input Section -->
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-pencil-alt"></i> Prediction Parameters</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('ml_predict') }}" id="predictionForm">
+                        
+                        <!-- Input Type Selection -->
+                        <div class="form-group mb-3">
+                            <label class="form-label"><strong>Input Type</strong></label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="input_type" id="input_manual" value="manual" checked>
+                                <label class="btn btn-outline-primary" for="input_manual">Manual Input</label>
+                                
+                                <input type="radio" class="btn-check" name="input_type" id="input_land" value="land">
+                                <label class="btn btn-outline-primary" for="input_land">From Land Record</label>
+                            </div>
+                        </div>
+
+                        <!-- Land Selection (Hidden by default) -->
+                        <div id="landSelectionDiv" style="display: none;">
+                            <div class="form-group mb-3">
+                                <label class="form-label"><strong>Select Land</strong></label>
+                                <select name="land_id" class="form-select" id="landSelect">
+                                    <option value="">-- Choose a land --</option>
+                                    {% for land in lands %}
+                                    <option value="{{ land.LandID }}">
+                                        {{ land.FarmerName }} - {{ land.Village }}, {{ land.District }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-info mb-3" id="loadLandBtn">Load Land Data</button>
+                        </div>
+
+                        <!-- NPK Parameters -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">
+                                    <strong>Nitrogen (kg/ha)</strong>
+                                    <small class="text-muted">[0-140]</small>
+                                </label>
+                                <input type="number" class="form-control" name="nitrogen" value="50" 
+                                       min="0" max="140" step="1" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">
+                                    <strong>Phosphorus (kg/ha)</strong>
+                                    <small class="text-muted">[5-145]</small>
+                                </label>
+                                <input type="number" class="form-control" name="phosphorus" value="40" 
+                                       min="5" max="145" step="1" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">
+                                    <strong>Potassium (kg/ha)</strong>
+                                    <small class="text-muted">[5-205]</small>
+                                </label>
+                                <input type="number" class="form-control" name="potassium" value="40" 
+                                       min="5" max="205" step="1" required>
+                            </div>
+                        </div>
+
+                        <!-- Environmental Factors -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">
+                                    <strong>Temperature (°C)</strong>
+                                    <small class="text-muted">[-20 to 50]</small>
+                                </label>
+                                <input type="number" class="form-control" name="temperature" value="25" 
+                                       min="-20" max="50" step="0.1" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">
+                                    <strong>Humidity (%)</strong>
+                                    <small class="text-muted">[0-100]</small>
+                                </label>
+                                <input type="number" class="form-control" name="humidity" value="70" 
+                                       min="0" max="100" step="1" required>
+                            </div>
+                        </div>
+
+                        <!-- Soil & Rainfall -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">
+                                    <strong>Soil pH</strong>
+                                    <small class="text-muted">[2.5-10]</small>
+                                </label>
+                                <input type="number" class="form-control" name="ph" value="7.0" 
+                                       min="2.5" max="10" step="0.1" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">
+                                    <strong>Rainfall (mm)</strong>
+                                    <small class="text-muted">[20-300]</small>
+                                </label>
+                                <input type="number" class="form-control" name="rainfall" value="100" 
+                                       min="20" max="300" step="5" required>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="fas fa-magic"></i> Get Recommendation
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Section -->
+        <div class="col-lg-6">
+            {% if prediction %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-check-circle"></i> ML Prediction Result</h5>
+                </div>
+                <div class="card-body">
+                    
+                    <!-- Primary Recommendation -->
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <h4 class="alert-heading mb-2">
+                            <i class="fas fa-leaf"></i> Recommended Crop
+                        </h4>
+                        <p class="mb-0">
+                            <strong style="font-size: 24px; color: #28a745;">
+                                {{ prediction.primary_recommendation.upper() }}
+                            </strong>
+                        </p>
+                        <hr>
+                        <p class="mb-0">
+                            <strong>Confidence Level:</strong> 
+                            <span class="badge bg-success" style="font-size: 14px;">
+                                {{ prediction.confidence }}%
+                            </span>
+                        </p>
+                    </div>
+
+                    <!-- Confidence Meter -->
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Model Confidence</strong></label>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ prediction.confidence }}%;" 
+                                 aria-valuenow="{{ prediction.confidence }}" aria-valuemin="0" aria-valuemax="100">
+                                {{ prediction.confidence }}%
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top 3 Recommendations -->
+                    <h6 class="mt-4 mb-2"><i class="fas fa-list"></i> Top 3 Alternatives</h6>
+                    <div class="list-group mb-3">
+                        {% for idx, rec in enumerate(prediction.top_3_recommendations, 1) %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">{{ idx }}. {{ rec.crop }}</h6>
+                                    <small class="text-muted">Confidence: {{ rec.confidence }}%</small>
+                                </div>
+                                <span class="badge bg-info">{{ rec.confidence }}%</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Crop Characteristics -->
+                    {% if prediction.characteristics %}
+                    <div class="card mt-3">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="fas fa-info-circle"></i> Crop Characteristics</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <strong>Water Requirements:</strong> 
+                                    {{ prediction.characteristics.get('min_water', 'N/A') }}
+                                </li>
+                                <li class="mb-2">
+                                    <strong>Suitable Soil Type:</strong> 
+                                    {{ prediction.characteristics.get('soil', 'N/A') }}
+                                </li>
+                                <li>
+                                    <strong>Best Season(s):</strong> 
+                                    {{ prediction.characteristics.get('season', 'N/A') }}
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Input Summary -->
+                    <div class="card mt-3">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="fas fa-input"></i> Input Parameters</h6>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-sm table-borderless mb-0">
+                                <tr>
+                                    <td><strong>N:</strong> {{ input_params.N }} kg/ha</td>
+                                    <td><strong>P:</strong> {{ input_params.P }} kg/ha</td>
+                                    <td><strong>K:</strong> {{ input_params.K }} kg/ha</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Temp:</strong> {{ input_params.temperature }}°C</td>
+                                    <td><strong>Humidity:</strong> {{ input_params.humidity }}%</td>
+                                    <td><strong>pH:</strong> {{ input_params.ph }}</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3"><strong>Rainfall:</strong> {{ input_params.rainfall }} mm</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="card shadow-sm">
+                <div class="card-body text-center text-muted py-5">
+                    <i class="fas fa-info-circle fa-3x mb-3"></i>
+                    <p>Fill the form on the left and click "Get Recommendation"</p>
+                    <small class="text-muted">The ML model will analyze all parameters and suggest the best crop for your land</small>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Information Box -->
+    <div class="row mt-4">
+        <div class="col-lg-12">
+            <div class="alert alert-info">
+                <h6 class="alert-heading"><i class="fas fa-lightbulb"></i> How It Works</h6>
+                <ul class="mb-0 pl-3">
+                    <li>This recommendation engine uses a <strong>Random Forest Machine Learning model</strong></li>
+                    <li>Trained on agricultural data from Kaggle with 22 different crop types</li>
+                    <li>Analyzes soil nutrients (NPK), pH, and environmental factors</li>
+                    <li>Predicts the most suitable crop with confidence levels</li>
+                    <li>You can use land records or enter parameters manually</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for interactivity -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const inputRadios = document.querySelectorAll('input[name="input_type"]');
+    const landSelectionDiv = document.getElementById('landSelectionDiv');
+    const landSelect = document.getElementById('landSelect');
+    const loadLandBtn = document.getElementById('loadLandBtn');
+    const predictionForm = document.getElementById('predictionForm');
+
+    // Toggle input type visibility
+    inputRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.value === 'land') {
+                landSelectionDiv.style.display = 'block';
+            } else {
+                landSelectionDiv.style.display = 'none';
+            }
+        });
+    });
+
+    // Load land data when button clicked
+    loadLandBtn.addEventListener('click', function() {
+        const landId = landSelect.value;
+        if (!landId) {
+            alert('Please select a land');
+            return;
+        }
+
+        // In a production app, fetch via AJAX
+        // For now, just switch to manual input for data entry
+        alert('Land data will be pre-filled. Complete the form to get recommendation.');
+    });
+
+    // Form validation
+    predictionForm.addEventListener('submit', function(e) {
+        const inputType = document.querySelector('input[name="input_type"]:checked').value;
+        
+        if (inputType === 'land' && !landSelect.value) {
+            e.preventDefault();
+            alert('Please select a land');
+        }
+    });
+});
+</script>
+
+<style>
+.card {
+    border: none;
+    border-radius: 8px;
+    transition: transform 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+
+.card-header {
+    border-radius: 8px 8px 0 0;
+    font-weight: 600;
+}
+
+.progress {
+    background-color: #e9ecef;
+}
+
+.list-group-item {
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    transition: background-color 0.2s;
+}
+
+.list-group-item:hover {
+    background-color: #f8f9fa;
+}
+
+.btn-group label {
+    cursor: pointer;
+    padding: 10px 15px;
+}
+
+.form-label {
+    margin-bottom: 0.5rem;
+    color: #333;
+}
+
+.form-label strong {
+    font-weight: 600;
+}
+
+.badge {
+    padding: 0.5rem 0.75rem;
+}
+</style>
+{% endblock %}

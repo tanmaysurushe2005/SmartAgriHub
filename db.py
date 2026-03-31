@@ -18,8 +18,8 @@ from mysql.connector import Error
 # ── Database configuration ──────────────────────────────────
 DB_CONFIG = {
     'host':     'localhost',
-    'user':     'root',           # Change to your MySQL username
-    'password': 'root',                  # Change to your MySQL password
+    'user':     'root',          # Change to your MySQL username
+    'password': 'Aditya@123456',    # Change to your MySQL password
     'database': 'smartagrihub',
     'port':     3306,
     'autocommit': True,

@@ -40,6 +40,9 @@
       <a href="{{ url_for('recommend') }}" class="nav-item {% if request.endpoint == 'recommend' %}active{% endif %}">
         <span class="nav-icon">🌱</span> Crop Recommendation
       </a>
+      <a href="{{ url_for('ml_recommend') }}" class="nav-item {% if request.endpoint == 'ml_recommend' %}active{% endif %}">
+        <span class="nav-icon">🧠</span> ML Recommendations
+      </a>
 
       <div class="nav-section-label">Market</div>
       <a href="{{ url_for('buyers') }}" class="nav-item {% if request.endpoint == 'buyers' %}active{% endif %}">

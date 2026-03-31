@@ -9,8 +9,11 @@
 # Visit: http://localhost:5000
 # =============================================================
 
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 from db import get_connection
+from crop_predictor import CropPredictor
+import json
+import os
 
 app = Flask(__name__)
 app.secret_key = 'smartagrihub_secret_key_2025'
@@ -531,6 +534,149 @@ def admin():
         tables=table_counts,
         order_log=order_log
     )
+
+
+# =============================================================
+# ROUTE: ML-Based Crop Recommendation       [NEW - ML Integration]
+# GET  /ml-recommend           → Show ML prediction form
+# POST /ml-recommend/predict   → Make prediction via ML model
+# =============================================================
+@app.route('/ml-recommend')
+def ml_recommend():
+    """Display ML-based crop recommendation form."""
+    # Fetch all lands for reference
+    land_list = run_query("""
+        SELECT L.LandID, F.Name AS FarmerName, L.Village, L.District,
+               L.SoilType, L.IrrigationType,
+               S.Nitrogen, S.Phosphorus, S.Potassium, S.pH
+        FROM LandDetails L
+        JOIN Farmers F ON L.FarmerID = F.FarmerID
+        LEFT JOIN (
+            SELECT LandID, Nitrogen, Phosphorus, Potassium, pH
+            FROM SoilReports
+            WHERE (LandID, TestDate) IN (
+                SELECT LandID, MAX(TestDate)
+                FROM SoilReports
+                GROUP BY LandID
+            )
+        ) S ON L.LandID = S.LandID
+        ORDER BY F.Name
+    """)
+    
+    return render_template('ml_recommend.html', lands=land_list, prediction=None)
+
+
+@app.route('/ml-recommend/predict', methods=['POST'])
+def ml_predict():
+    """Make ML-based crop prediction."""
+    try:
+        # Get input data
+        input_type = request.form.get('input_type', 'manual')
+        
+        if input_type == 'land':
+            # Get from land ID
+            land_id = request.form.get('land_id')
+            land_data = run_query("""
+                SELECT L.LandID, F.Name AS FarmerName, L.Village, L.District,
+                       L.SoilType, L.IrrigationType,
+                       S.Nitrogen, S.Phosphorus, S.Potassium, S.pH
+                FROM LandDetails L
+                JOIN Farmers F ON L.FarmerID = F.FarmerID
+                LEFT JOIN SoilReports S ON L.LandID = S.LandID
+                WHERE L.LandID = %s
+                ORDER BY S.TestDate DESC LIMIT 1
+            """, (land_id,), fetchone=True)
+            
+            if not land_data:
+                flash('Land or soil data not found.', 'error')
+                return redirect(url_for('ml_recommend'))
+            
+            N = land_data.get('Nitrogen', 50)
+            P = land_data.get('Phosphorus', 40)
+            K = land_data.get('Potassium', 40)
+        else:
+            # Manual input
+            N = float(request.form.get('nitrogen', 50))
+            P = float(request.form.get('phosphorus', 40))
+            K = float(request.form.get('potassium', 40))
+        
+        temperature = float(request.form.get('temperature', 25))
+        humidity = float(request.form.get('humidity', 70))
+        ph = float(request.form.get('ph', 7.0))
+        rainfall = float(request.form.get('rainfall', 100))
+        
+        # Load ML model and predict
+        if not os.path.exists('models/crop_model.pkl'):
+            flash('⚠️ ML model not found. Please run: python ml_model.py', 'error')
+            return redirect(url_for('ml_recommend'))
+        
+        predictor = CropPredictor()
+        prediction = predictor.predict(
+            N=N, P=P, K=K,
+            temperature=temperature,
+            humidity=humidity,
+            ph=ph,
+            rainfall=rainfall
+        )
+        
+        # Format prediction for display
+        land_list = run_query("""
+            SELECT L.LandID, F.Name AS FarmerName, L.Village, L.District
+            FROM LandDetails L
+            JOIN Farmers F ON L.FarmerID = F.FarmerID
+            ORDER BY F.Name LIMIT 20
+        """)
+        
+        return render_template('ml_recommend.html',
+            lands=land_list,
+            prediction=prediction,
+            input_params={
+                'N': N, 'P': P, 'K': K,
+                'temperature': temperature,
+                'humidity': humidity,
+                'ph': ph,
+                'rainfall': rainfall
+            }
+        )
+        
+    except Exception as e:
+        flash(f'Error making prediction: {str(e)}', 'error')
+        return redirect(url_for('ml_recommend'))
+
+
+@app.route('/api/ml-predict', methods=['POST'])
+def api_ml_predict():
+    """
+    API endpoint for ML predictions (JSON response).
+    Used for AJAX calls from frontend.
+    """
+    try:
+        data = request.get_json()
+        
+        if not os.path.exists('models/crop_model.pkl'):
+            return jsonify({'error': 'ML model not found'}), 500
+        
+        predictor = CropPredictor()
+        prediction = predictor.predict(
+            N=float(data.get('N', 50)),
+            P=float(data.get('P', 40)),
+            K=float(data.get('K', 40)),
+            temperature=float(data.get('temperature', 25)),
+            humidity=float(data.get('humidity', 70)),
+            ph=float(data.get('ph', 7.0)),
+            rainfall=float(data.get('rainfall', 100))
+        )
+        
+        return jsonify({
+            'success': True,
+            'primary_crop': prediction['primary_recommendation'],
+            'confidence': prediction['confidence'],
+            'top_3': prediction['top_3_recommendations'],
+            'characteristics': prediction['characteristics']
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
 
 
 # =============================================================
