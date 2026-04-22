@@ -1,387 +1,464 @@
-# 🌾 SmartAgriHub — Farmer Soil Intelligence & Market Linkage System
+# SmartAgriHub
 
-> A full-stack web application that connects farmers with buyers through intelligent soil-based crop recommendations and a streamlined agricultural marketplace — powered by DBMS + Machine Learning.
+Farmer Soil Intelligence and Market Linkage System (DBMS + Flask + Machine Learning)
 
-**Project Version:** 2.0 (DBMS + ML) | **Status:** ✅ Complete & Production-Ready
+Project status: Implemented and runnable
 
----
+## 1. Executive Summary
 
-## 📋 Table of Contents
+SmartAgriHub is a full-stack agriculture platform that combines:
 
-- [Project Description](#-project-description)
-- [Key Highlights](#key-highlights)
-- [Tech Stack](#️-tech-stack)
-- [Project Structure](#-project-structure)
-- [Database Design](#️-database-design)
-- [PL/SQL Constructs](#️-plsql-constructs)
-- [Getting Started](#-getting-started)
-- [ML Crop Recommendation System](#-ml-crop-recommendation-system)
-- [Application Routes](#️-application-routes)
-- [API Documentation](#-api-documentation)
-- [SQL Features Demonstrated](#-sql-features-demonstrated)
-- [Troubleshooting](#-troubleshooting)
-- [Team Members](#-team-members)
+- Soil-test-driven crop recommendation using SQL logic
+- Buyer-farmer marketplace with order lifecycle management
+- MySQL procedures, functions, triggers, cursor reports, and transaction control
+- Machine learning crop recommendation using an ensemble classifier
 
----
+The system solves two practical problems:
 
-## 📋 Project Description
+- Farmers choosing crops without data-backed soil suitability
+- Fragmented market linkage between farmers and buyers
 
-**SmartAgriHub** is a Database Management System (DBMS) course project that addresses a critical gap in India's agricultural ecosystem — the disconnect between soil health data, crop selection, and market access.
+SmartAgriHub addresses this by integrating soil analytics, crop suitability, price-linked recommendation, and digital order tracking in one platform.
 
-The platform enables farmers to register their land, submit soil test reports (NPK & pH values), and receive **data-driven crop recommendations** by matching soil nutrient levels against ideal growing conditions stored in the database. It also facilitates a **farmer-to-buyer marketplace**, where registered buyers (wholesalers, retailers, government agencies, exporters) can place orders for crops, with full transaction tracking and audit logging.
+## 2. Problem Statement
 
-The system is enhanced with a **Machine Learning module** that uses a Random Forest classifier trained on 2,200 agricultural samples to provide AI-powered crop recommendations with **99.55% accuracy** and **98.61% average confidence**.
+Agriculture decisions are often made using tradition and local heuristics instead of quantitative soil and market data. This causes:
 
-### Key Highlights
+- Sub-optimal crop selection
+- Yield and pricing inefficiencies
+- Weak buyer-farmer transaction transparency
 
-- **Soil-Based Crop Recommendation Engine** — A MySQL function (`RecommendCrop`) analyzes NPK values from soil reports and matches them against optimal crop ranges to suggest the most profitable crop (by MSP).
-- **ML-Powered Crop Prediction** — A Random Forest model (500 trees, 22 crop classes) predicts the best crop based on soil parameters + environmental factors with 99.55% test accuracy.
-- **End-to-End Order Management** — A stored procedure (`GenerateOrder`) handles order placement within a database transaction, including validation, stock verification, and inventory updates.
-- **Automated Audit Trail** — An `AFTER INSERT` trigger on the Orders table logs every transaction to an `OrderLog` audit table.
-- **Farmer Safety Trigger** — A `BEFORE DELETE` trigger prevents accidental deletion of farmers with active orders.
-- **Sales Analytics via Cursor** — A cursor-based stored procedure (`FarmerSalesReport`) calculates total sales and assigns performance grades (Platinum/Gold/Silver/Bronze).
-- **Responsive Dashboard** — Real-time statistics, recent farmers, orders, top crops by revenue, and soil fertility analytics.
+## 3. Objectives
 
----
+- Build a normalized relational schema for farm, land, soil, crop, buyer, product, and order data
+- Recommend crops from soil NPK values using SQL function logic
+- Provide marketplace-style order placement with validation and stock updates
+- Add auditability via triggers
+- Add analytics via aggregate SQL, views, and cursor-based reports
+- Integrate ML-based crop prediction for richer decision support
 
-## 🏗️ Tech Stack
+## 4. Work Completed Till Now
 
-| Layer | Technology |
-|---|---|
-| **Backend** | Python 3.8+, Flask 3.0+ |
-| **Database** | MySQL 8.0+ |
-| **Frontend** | HTML5, CSS3, Jinja2 Templates |
-| **ML Framework** | scikit-learn 1.3+, pandas, numpy |
-| **Visualization** | matplotlib, seaborn |
-| **Connector** | mysql-connector-python 8.0+ |
+- Flask web app implemented with multiple functional modules
+- MySQL database schema created with 8 tables and foreign key constraints
+- Sample data insertion scripts prepared
+- SQL queries implemented across SELECT, JOIN, GROUP BY, subquery, view, index, DCL, TCL
+- PL/SQL-style MySQL routines implemented:
+  - 3 stored procedures
+  - 2 functions
+  - 2 triggers
+  - 1 cursor-based reporting procedure
+- ML training pipeline implemented in Python
+- ML inference integrated into web UI and API endpoint
+- Admin dashboard includes table statistics and order audit log visibility
 
----
+## 5. Technology Stack
 
-## 📁 Project Structure
+- Backend: Flask (Python)
+- Database: MySQL 8+
+- Frontend: HTML, CSS, Jinja templates
+- ML: scikit-learn, pandas, numpy
+- Visualization: matplotlib, seaborn
+- DB Connector: mysql-connector-python
 
-```
+Dependencies are listed in requirements.txt.
+
+## 6. Project Structure
+
+```text
 SmartAgriHub/
-├── app.py                  # Flask application — all routes & business logic
-├── db.py                   # MySQL connection helper (config & get_connection)
-├── crop_predictor.py       # ML prediction engine (CropPredictor class)
-├── ml_model.py             # ML model training script (Random Forest)
-├── requirements.txt        # Python dependencies
-├── README.md               # This file
-│
-├── database/
-│   ├── schema.sql          # Phase 1 — Database schema (8 tables, FKs, constraints)
-│   ├── sample_data.sql     # Phase 3 — Sample/seed data for all tables
-│   ├── queries.sql         # Phase 2 — SQL queries (JOINs, subqueries, aggregates)
-│   └── plsql.sql           # Phase 4 — Stored procedures, functions, triggers, cursors
-│
-├── models/                 # ML model artifacts (generated by ml_model.py)
-│   ├── crop_model.pkl      # Trained Random Forest model
-│   ├── label_encoder.pkl   # Crop name encoding (22 classes)
-│   ├── feature_names.pkl   # Input feature names list
-│   ├── feature_scaler.pkl  # StandardScaler for feature normalization
-│   ├── feature_importance.png   # Feature importance visualization
-│   └── confusion_matrix.png    # Model evaluation heatmap
-│
-├── ml_data/                # Dataset directory
-│   └── Crop_recommendation.csv  # Kaggle dataset (2,200 samples, 22 crops)
-│
-├── templates/
-│   ├── base.html           # Base layout template (navbar, flash messages, footer)
-│   ├── index.html          # Dashboard — stats, recent data, charts
-│   ├── farmers.html        # Farmer listing & registration form
-│   ├── land.html           # Land details listing & add form
-│   ├── soil.html           # Soil reports listing & add form
-│   ├── recommend.html      # SQL-based crop recommendation UI
-│   ├── ml_recommend.html   # ML-based crop recommendation UI
-│   ├── buyers.html         # Buyer listing & registration form
-│   ├── orders.html         # Order listing & order placement form
-│   ├── reports.html        # Farmer sales report & profit calculator
-│   └── admin.html          # Admin panel — table stats & order audit log
-│
-└── static/
-    └── style.css           # Custom CSS stylesheet
+|-- app.py
+|-- db.py
+|-- crop_predictor.py
+|-- ml_model.py
+|-- requirements.txt
+|-- README.md
+|-- database/
+|   |-- schema.sql
+|   |-- sample_data.sql
+|   |-- queries.sql
+|   `-- plsql.sql
+|-- ml_data/
+|   `-- Crop_recommendation.csv
+|-- models/
+|-- templates/
+|   |-- admin.html
+|   |-- base.html
+|   |-- buyers.html
+|   |-- farmers.html
+|   |-- index.html
+|   |-- land.html
+|   |-- ml_recommend.html
+|   |-- orders.html
+|   |-- recommend.html
+|   |-- reports.html
+|   `-- soil.html
+`-- static/
+    `-- style.css
 ```
 
----
+## 7. System Architecture
 
-## 🗄️ Database Design
+### 7.1 Functional Layers
 
-### Entity-Relationship Overview
+- Presentation layer: HTML templates rendered by Flask
+- Application layer: Flask routes in app.py
+- Data layer: MySQL with constraints and procedural logic
+- Intelligence layer:
+  - SQL function RecommendCrop for deterministic recommendation
+  - ML model for probabilistic prediction with confidence
 
-The database consists of **8 tables** with well-defined foreign key relationships:
+### 7.2 High-Level Flow
 
-```
-Farmers ──┬── LandDetails ──── SoilReports
-           │
-           ├── Products (inventory listings)
-           │
-           └── Orders ──┬── Buyers
-                        ├── Crops
-                        └── OrderLog (audit trail via trigger)
-```
+1. User submits farmer/land/soil/buyer/order data via UI
+2. Flask validates request and executes SQL routines
+3. MySQL enforces constraints and triggers audit logic
+4. Recommendation is generated using SQL function or ML model
+5. Results displayed on web pages and/or JSON API
 
-### Tables
+## 8. Database Design (Complete Table Details)
 
-| # | Table | Description | Owner |
-|---|---|---|---|
-| 1 | `Farmers` | Registered farmer profiles (Name, Aadhaar, etc.) | Member 1 |
-| 2 | `LandDetails` | Land parcels with soil type & irrigation info | Member 1 |
-| 3 | `Crops` | Master crop list with ideal NPK ranges & MSP | Member 2 |
-| 4 | `SoilReports` | Soil test results (NPK, pH, Organic Carbon) | Member 2 |
-| 5 | `Buyers` | Buyer/trader profiles and company details | Member 3 |
-| 6 | `Products` | Farmer crop listings (inventory/stock) | Member 3 |
-| 7 | `Orders` | Purchase transactions between farmers & buyers | Member 3 |
-| 8 | `OrderLog` | Audit trail auto-populated by trigger | Member 4 |
+Database name: smartagrihub
 
-### Key Constraints
+### 8.1 Table: Farmers
 
-- **CHECK constraints** on contact length, NPK positivity, pH range (0–14), price > 0
-- **UNIQUE** constraint on `Farmers.AadhaarNo`
-- **ENUM** types for `SoilType`, `IrrigationType`, `BuyerType`, `OrderStatus`
-- **ON DELETE CASCADE** for land/soil chain; **ON DELETE RESTRICT** for orders
+Purpose: Farmer profile master
 
----
+Columns:
 
-## ⚙️ PL/SQL Constructs
+- FarmerID: INT, PK, AUTO_INCREMENT
+- Name: VARCHAR(100), NOT NULL
+- Location: VARCHAR(150), NOT NULL
+- Contact: VARCHAR(15), NOT NULL, CHECK length >= 10
+- Email: VARCHAR(100), NULL
+- AadhaarNo: VARCHAR(12), UNIQUE, NULL
+- DateOfBirth: DATE, NULL
+- RegDate: DATE, NOT NULL, default CURRENT_DATE
 
-| Type | Name | Description |
-|---|---|---|
-| Stored Procedure | `CalculateProfit(farmerID)` | Returns total revenue, order count & earning category |
-| Stored Procedure | `GenerateOrder(...)` | Transactional order placement with validation & stock update |
-| Stored Procedure | `FarmerSalesReport()` | Cursor-based report with sales grades (Platinum/Gold/Silver/Bronze) |
-| Function | `RecommendCrop(landID)` | NPK-matching crop recommendation returning best crop by MSP |
-| Function | `GetTotalSales(farmerID)` | Returns total sales sum across all orders |
-| Trigger | `trg_after_order_insert` | Logs every new order into `OrderLog` audit table |
-| Trigger | `trg_before_farmer_delete` | Blocks deletion of farmers with active orders |
+### 8.2 Table: LandDetails
 
----
+Purpose: Land parcels owned by farmers
 
-## 🚀 Getting Started
+Columns:
 
-### Prerequisites
+- LandID: INT, PK, AUTO_INCREMENT
+- FarmerID: INT, FK -> Farmers(FarmerID), NOT NULL
+- AreaInAcres: DECIMAL(6,2), NOT NULL
+- Village: VARCHAR(100), NOT NULL
+- District: VARCHAR(100), NOT NULL
+- State: VARCHAR(100), NOT NULL, default Karnataka
+- SoilType: ENUM(Red, Black, Alluvial, Laterite, Sandy, Clay, Loamy), NOT NULL
+- IrrigationType: ENUM(Rainfed, Canal, Borewell, Drip, Sprinkler), NOT NULL
 
-- **Python 3.8+**
-- **MySQL 8.0+** (running locally on port 3306)
-- **pip** (Python package manager)
+FK action: ON DELETE CASCADE, ON UPDATE CASCADE
 
-### 1. Clone the Repository
+### 8.3 Table: Crops
 
-```bash
-git clone https://github.com/your-username/SmartAgriHub.git
-cd SmartAgriHub
-```
+Purpose: Crop master with ideal nutrient ranges and base price
 
-### 2. Install Dependencies
+Columns:
+
+- CropID: INT, PK, AUTO_INCREMENT
+- Name: VARCHAR(80), NOT NULL, UNIQUE
+- Season: ENUM(Kharif, Rabi, Zaid, All Season), NOT NULL
+- MinNitrogen: DECIMAL(5,2), NOT NULL
+- MaxNitrogen: DECIMAL(5,2), NOT NULL
+- MinPhosphorus: DECIMAL(5,2), NOT NULL
+- MaxPhosphorus: DECIMAL(5,2), NOT NULL
+- MinPotassium: DECIMAL(5,2), NOT NULL
+- MaxPotassium: DECIMAL(5,2), NOT NULL
+- BasePrice: DECIMAL(10,2), NOT NULL, CHECK > 0
+
+Additional checks ensure each min <= corresponding max.
+
+### 8.4 Table: SoilReports
+
+Purpose: Soil test values per land parcel
+
+Columns:
+
+- ReportID: INT, PK, AUTO_INCREMENT
+- LandID: INT, FK -> LandDetails(LandID), NOT NULL
+- Nitrogen: DECIMAL(5,2), NOT NULL
+- Phosphorus: DECIMAL(5,2), NOT NULL
+- Potassium: DECIMAL(5,2), NOT NULL
+- pH: DECIMAL(3,1), NOT NULL, CHECK between 0 and 14
+- OrganicCarbon: DECIMAL(4,2), NULL
+- TestDate: DATE, NOT NULL, default CURRENT_DATE
+
+FK action: ON DELETE CASCADE, ON UPDATE CASCADE
+
+### 8.5 Table: Buyers
+
+Purpose: Buyer/trader registry
+
+Columns:
+
+- BuyerID: INT, PK, AUTO_INCREMENT
+- Name: VARCHAR(100), NOT NULL
+- Location: VARCHAR(150), NOT NULL
+- Contact: VARCHAR(15), NOT NULL, CHECK length >= 10
+- Email: VARCHAR(100), NULL
+- CompanyName: VARCHAR(150), NULL
+- BuyerType: ENUM(Wholesaler, Retailer, Government, Exporter), NOT NULL
+- RegDate: DATE, NOT NULL, default CURRENT_DATE
+
+### 8.6 Table: Products
+
+Purpose: Farmer inventory/listing of crops available for sale
+
+Columns:
+
+- ProductID: INT, PK, AUTO_INCREMENT
+- FarmerID: INT, FK -> Farmers(FarmerID), NOT NULL
+- CropID: INT, FK -> Crops(CropID), NOT NULL
+- LandID: INT, FK -> LandDetails(LandID), NOT NULL
+- QuantityKg: DECIMAL(10,2), NOT NULL, CHECK > 0
+- PricePerKg: DECIMAL(8,2), NOT NULL, CHECK > 0
+- ListingDate: DATE, NOT NULL, default CURRENT_DATE
+- Status: ENUM(Available, Sold, Expired), NOT NULL
+
+FK actions: ON DELETE CASCADE, ON UPDATE CASCADE
+
+### 8.7 Table: Orders
+
+Purpose: Transactions between farmer and buyer
+
+Columns:
+
+- OrderID: INT, PK, AUTO_INCREMENT
+- FarmerID: INT, FK -> Farmers(FarmerID), NOT NULL
+- BuyerID: INT, FK -> Buyers(BuyerID), NOT NULL
+- CropID: INT, FK -> Crops(CropID), NOT NULL
+- Quantity: DECIMAL(10,2), NOT NULL, CHECK > 0
+- Price: DECIMAL(12,2), NOT NULL, CHECK > 0
+- OrderDate: DATE, NOT NULL, default CURRENT_DATE
+- Status: ENUM(Pending, Confirmed, Shipped, Delivered, Cancelled), NOT NULL
+
+FK actions: ON DELETE RESTRICT, ON UPDATE CASCADE
+
+### 8.8 Table: OrderLog
+
+Purpose: Trigger-driven order audit trail
+
+Columns:
+
+- LogID: INT, PK, AUTO_INCREMENT
+- OrderID: INT, NOT NULL
+- FarmerID: INT, NOT NULL
+- BuyerID: INT, NOT NULL
+- CropID: INT, NOT NULL
+- Price: DECIMAL(12,2), NOT NULL
+- LogTimestamp: DATETIME, default CURRENT_TIMESTAMP
+- Action: VARCHAR(20), default INSERT
+
+### 8.9 Relationship Summary
+
+- Farmers 1:N LandDetails
+- LandDetails 1:N SoilReports
+- Farmers 1:N Products
+- Crops 1:N Products
+- LandDetails 1:N Products
+- Farmers 1:N Orders
+- Buyers 1:N Orders
+- Crops 1:N Orders
+- Orders 1:N OrderLog (through trigger logging)
+
+## 9. SQL and Procedural Components
+
+### 9.1 Stored Procedures
+
+- CalculateProfit(IN p_FarmerID INT)
+  - Computes delivered order count, total revenue, average order value, earning category
+
+- GenerateOrder(IN p_FarmerID, IN p_BuyerID, IN p_CropID, IN p_Quantity, IN p_Price)
+  - Validates entities and numeric inputs
+  - Executes transaction
+  - Inserts order
+  - Updates product stock and sold status
+  - Rolls back on SQL exception
+
+- FarmerSalesReport()
+  - Uses cursor over farmers
+  - Builds temp report with sales grades (Platinum/Gold/Silver/Bronze/No Sales)
+  - Returns detailed report + summary row
+
+### 9.2 Functions
+
+- RecommendCrop(p_LandID INT)
+  - Reads latest soil report for land
+  - Matches NPK ranges against Crops table
+  - Returns highest BasePrice match or fallback message
+
+- GetTotalSales(p_FarmerID INT)
+  - Returns total sales amount for farmer
+
+### 9.3 Triggers
+
+- trg_after_order_insert
+  - AFTER INSERT on Orders
+  - Inserts record into OrderLog
+
+- trg_before_farmer_delete
+  - BEFORE DELETE on Farmers
+  - Prevents delete if active orders exist
+
+### 9.4 Queries and DBMS Coverage
+
+Implemented in database/queries.sql:
+
+- WHERE/ORDER BY/LIMIT
+- INNER JOIN, LEFT JOIN, RIGHT JOIN
+- Aggregate functions, GROUP BY, HAVING
+- Nested and correlated subqueries
+- UNION and UNION ALL
+- Views (FarmerSalesView, TopCropsView, SoilCropMatchView)
+- Indexes
+- DCL operations (user creation, grants, revoke)
+- TCL operations (transaction, commit, rollback, savepoint usage)
+
+## 10. Flask Application Modules and Routes
+
+### 10.1 Core Helper Functions
+
+- run_query(...): SELECT helper
+- run_insert(...): INSERT/UPDATE/DELETE helper
+
+### 10.2 Route Inventory
+
+- GET /
+- GET /farmers
+- POST /farmers/add
+- GET /land
+- POST /land/add
+- GET /soil
+- POST /soil/add
+- GET /recommend
+- GET /recommend/<land_id>
+- GET /buyers
+- POST /buyers/add
+- GET /orders
+- POST /orders/place
+- GET /reports
+- GET /reports/profit/<farmer_id>
+- GET /admin
+- GET /ml-recommend
+- POST /ml-recommend/predict
+- POST /api/ml-predict
+
+## 11. Machine Learning Module
+
+### 11.1 Training Pipeline
+
+File: ml_model.py
+
+Pipeline summary:
+
+1. Load data (CSV)
+2. Preprocess (missing values, duplicates, outlier capping)
+3. Encode labels + scale features (StandardScaler)
+4. Train ensemble voting classifier:
+   - RandomForestClassifier
+   - GradientBoostingClassifier
+   - ExtraTreesClassifier
+5. Evaluate (accuracy, CV, confidence distribution, reports, plots)
+6. Save artifacts:
+   - models/crop_model.pkl
+   - models/label_encoder.pkl
+   - models/feature_names.pkl
+   - models/feature_scaler.pkl
+
+### 11.2 Inference Module
+
+File: crop_predictor.py
+
+Features used:
+
+- N
+- P
+- K
+- temperature
+- humidity
+- ph
+- rainfall
+
+Output fields:
+
+- primary_recommendation
+- confidence
+- top_3_recommendations
+- characteristics
+
+### 11.3 Reported Performance
+
+Current code comments and logs indicate near state-of-the-art performance for this dataset, with test accuracy around 99%+ (project notes report approximately 99.77% for the current ensemble configuration).
+
+Important note: final accuracy can vary slightly depending on dataset version and environment.
+
+## 12. Sample Data Snapshot
+
+From database/sample_data.sql seed script:
+
+- Farmers: 8
+- LandDetails: 8
+- Crops: 10
+- SoilReports: 8
+- Buyers: 6
+- Products: 8
+- Orders: 12
+
+OrderLog entries grow dynamically via trigger when new orders are inserted.
+
+## 13. Setup and Execution
+
+### 13.1 Prerequisites
+
+- Python 3.8+
+- MySQL 8+
+- pip
+
+### 13.2 Install Python dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Set Up the Database
+### 13.3 Database setup order
 
-Run the SQL files in order using MySQL Workbench or the MySQL CLI:
+Run these in MySQL:
 
 ```sql
-SOURCE database/schema.sql;       -- Creates database & 8 tables
-SOURCE database/sample_data.sql;  -- Inserts seed data
-SOURCE database/queries.sql;      -- (Optional) Verify with sample queries
-SOURCE database/plsql.sql;        -- Creates procedures, functions & triggers
+SOURCE database/schema.sql;
+SOURCE database/sample_data.sql;
+SOURCE database/queries.sql;
+SOURCE database/plsql.sql;
 ```
 
-### 4. Configure Database Credentials
+### 13.4 Configure DB connection
 
-Edit `db.py` and update the connection details:
+Edit db.py DB_CONFIG values according to your local MySQL credentials.
 
-```python
-DB_CONFIG = {
-    'host':     'localhost',
-    'user':     'root',           # Your MySQL username
-    'password': 'your_password',  # Your MySQL password
-    'database': 'smartagrihub',
-    'port':     3306,
-}
-```
-
-> **Tip:** Most Windows MySQL installations have no password — try `'password': ''` first.
-
-### 5. Train the ML Model (Optional but Recommended)
+### 13.5 Train ML model
 
 ```bash
-# Download dataset from Kaggle first:
-# https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset
-# Place Crop_recommendation.csv in ml_data/ folder
-
 python ml_model.py
 ```
 
-### 6. Run the Application
+### 13.6 Start web application
 
 ```bash
 python app.py
 ```
 
-Visit **http://localhost:5000** in your browser.
+Open: http://localhost:5000
 
----
+## 14. API Contract (ML Endpoint)
 
-## 🤖 ML Crop Recommendation System
+Endpoint:
 
-### Overview
+- POST /api/ml-predict
 
-The ML module adds **AI-powered crop recommendations** to the existing DBMS system using a Random Forest classifier.
-
-### Data Flow
-
-```
-User Input / Database Soil Data
-        ↓
-Soil Parameters (N, P, K, pH)
-Environmental Factors (Temperature, Humidity, Rainfall)
-        ↓
-Data Validation & StandardScaler Preprocessing
-        ↓
-Random Forest ML Model (500 trees, 22 crop classes)
-        ↓
-Prediction Result
-├── Primary Crop Recommendation
-├── Confidence Score (typically 90-100%)
-├── Top 3 Alternative Crops
-└── Crop Characteristics (water, soil, season)
-```
-
-### Model Performance (v2 — Improved)
-
-| Metric | Value |
-|---|---|
-| **Training Accuracy** | 100.00% |
-| **Testing Accuracy** | 99.55% |
-| **5-Fold Cross-Validation** | 99.55% ±0.32% |
-| **Average Confidence** | 95.51% |
-| **Predictions >90% confidence** | 86.1% (379/440) |
-| **Predictions >80% confidence** | 95.0% (418/440) |
-| **Crops Supported** | 22 varieties |
-| **Prediction Speed** | <50ms |
-
-### Per-Crop Accuracy (using actual crop mean values)
-
-| Crop | Confidence | Crop | Confidence |
-|---|---|---|---|
-| Apple | 100.00% | Mango | 100.00% |
-| Banana | 99.60% | Mothbeans | 87.80% |
-| Blackgram | 97.60% | Mungbean | 99.80% |
-| Chickpea | 100.00% | Muskmelon | 100.00% |
-| Coconut | 99.80% | Orange | 95.20% |
-| Coffee | 100.00% | Papaya | 100.00% |
-| Cotton | 100.00% | Pigeonpeas | 97.60% |
-| Grapes | 98.60% | Pomegranate | 98.20% |
-| Jute | 99.40% | Rice | 96.80% |
-| Kidneybeans | 100.00% | Watermelon | 100.00% |
-| Lentil | 99.20% | Maize | 99.80% |
-
-**22/22 crops correctly predicted — 100% accuracy, 98.61% average confidence.**
-
-### Feature Importance
-
-| Feature | Importance | Interpretation |
-|---|---|---|
-| Rainfall | 22.26% | Most influential factor |
-| Humidity | 21.26% | Major environmental factor |
-| Potassium (K) | 17.90% | Key soil nutrient |
-| Phosphorus (P) | 15.29% | Important soil nutrient |
-| Nitrogen (N) | 10.54% | Significant nutrient |
-| Temperature | 7.46% | Moderate influence |
-| pH | 5.28% | Minor factor |
-
-### Model Architecture
-
-- **Algorithm:** Random Forest Classifier
-- **Trees:** 500 (ensemble of decision trees)
-- **Max Depth:** Unlimited (trees grow fully)
-- **Feature Scaling:** StandardScaler (mean=0, std=1)
-- **Training Data:** 2,200 records from Kaggle Agricultural Dataset
-- **Train/Test Split:** 80/20 with stratified sampling
-
-### ML Training Script
-
-```bash
-python ml_model.py
-```
-
-This runs a 6-step pipeline:
-1. **Load** — Reads Crop_recommendation.csv (2,200 samples × 8 features)
-2. **Preprocess** — Winsorization for outliers (preserves all 22 crop classes)
-3. **Encode & Scale** — LabelEncoder for crops, StandardScaler for features
-4. **Train** — Random Forest with 5-fold cross-validation
-5. **Evaluate** — Classification report, confusion matrix, feature importance
-6. **Save** — Exports model, encoder, scaler, and feature names to `models/`
-
-### Usage Examples
-
-#### Python (as module)
-
-```python
-from crop_predictor import CropPredictor
-
-predictor = CropPredictor()
-result = predictor.predict(
-    N=80, P=50, K=35,
-    temperature=25, humidity=85,
-    ph=7.0, rainfall=200
-)
-
-print(result['primary_recommendation'])    # 'rice'
-print(result['confidence'])                 # 96.80
-print(result['top_3_recommendations'])      # Top 3 crops with confidence
-print(result['characteristics'])            # Water, soil, season info
-```
-
-#### Command Line
-
-```bash
-python crop_predictor.py --test          # Run with predefined test cases
-python crop_predictor.py --interactive   # Interactive input mode
-```
-
-#### Web Interface
-
-Visit **http://localhost:5000/ml-recommend** to use the ML prediction form.
-
----
-
-## 🖥️ Application Routes
-
-| Route | Method | Description |
-|---|---|---|
-| `/` | GET | Dashboard with stats, recent data & charts |
-| `/farmers` | GET | List all registered farmers |
-| `/farmers/add` | POST | Register a new farmer |
-| `/land` | GET | List all land parcels |
-| `/land/add` | POST | Add a new land record |
-| `/soil` | GET | List all soil reports |
-| `/soil/add` | POST | Submit a new soil report |
-| `/recommend` | GET | SQL-based crop recommendation form |
-| `/recommend/<land_id>` | GET | Get SQL-based recommended crops for a land parcel |
-| `/ml-recommend` | GET | ML-based crop recommendation form |
-| `/ml-recommend/predict` | POST | Make ML prediction via web form |
-| `/api/ml-predict` | POST | ML prediction API (JSON request/response) |
-| `/buyers` | GET | List all registered buyers |
-| `/buyers/add` | POST | Register a new buyer |
-| `/orders` | GET | List all orders |
-| `/orders/place` | POST | Place a new order (calls `GenerateOrder`) |
-| `/reports` | GET | View farmer sales report |
-| `/reports/profit/<farmer_id>` | GET | Calculate profit for a specific farmer |
-| `/admin` | GET | Admin panel — table stats & audit log |
-
----
-
-## 🔌 API Documentation
-
-### ML Prediction API
-
-**URL:** `POST /api/ml-predict`  
-**Content-Type:** `application/json`
-
-#### Request
+Input JSON:
 
 ```json
 {
@@ -395,17 +472,17 @@ Visit **http://localhost:5000/ml-recommend** to use the ML prediction form.
 }
 ```
 
-#### Response
+Response JSON:
 
 ```json
 {
   "success": true,
   "primary_crop": "rice",
-  "confidence": 96.80,
+  "confidence": 96.8,
   "top_3": [
-    {"crop": "rice", "confidence": 96.80, "probability": 0.968},
-    {"crop": "jute", "confidence": 2.40, "probability": 0.024},
-    {"crop": "papaya", "confidence": 0.80, "probability": 0.008}
+    {"crop": "rice", "confidence": 96.8, "probability": 0.968},
+    {"crop": "jute", "confidence": 2.4, "probability": 0.024},
+    {"crop": "papaya", "confidence": 0.8, "probability": 0.008}
   ],
   "characteristics": {
     "min_water": "High",
@@ -415,90 +492,133 @@ Visit **http://localhost:5000/ml-recommend** to use the ML prediction form.
 }
 ```
 
-#### Feature Value Ranges
+## 15. Research Paper Ready Content
 
-| Feature | Min | Max | Unit |
-|---|---|---|---|
-| N (Nitrogen) | 0 | 140 | kg/ha |
-| P (Phosphorus) | 5 | 145 | kg/ha |
-| K (Potassium) | 5 | 205 | kg/ha |
-| Temperature | -20 | 50 | °C |
-| Humidity | 0 | 100 | % |
-| pH | 2.5 | 10 | — |
-| Rainfall | 20 | 300 | mm |
+Use this section directly as source material for writing your paper.
 
----
+### 15.1 Suggested Title
 
-## 📊 SQL Features Demonstrated
+SmartAgriHub: A Database-Centric and Machine Learning Enabled Soil Intelligence and Market Linkage Platform for Precision Agriculture
 
-- **DDL** — `CREATE DATABASE`, `CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`
-- **DML** — `INSERT`, `UPDATE`, `DELETE`, `SELECT`
-- **DCL** — Database user roles and permissions (admin panel)
-- **JOINs** — `INNER JOIN`, `LEFT JOIN` across multiple tables
-- **Aggregations** — `COUNT`, `SUM`, `AVG`, `ROUND`, `COALESCE`
-- **Subqueries** — `EXISTS`, nested `SELECT` for filtering
-- **GROUP BY** — Crop performance, soil fertility by region
-- **Stored Procedures** — Parameterized with transactions & error handling
-- **Functions** — Deterministic functions with `READS SQL DATA`
-- **Triggers** — `AFTER INSERT` (audit) and `BEFORE DELETE` (validation)
-- **Cursors** — Row-by-row iteration for report generation
-- **Transactions** — `START TRANSACTION`, `COMMIT`, `ROLLBACK`
-- **Error Handling** — `SIGNAL SQLSTATE`, `DECLARE EXIT HANDLER`
+### 15.2 Abstract (Ready Draft)
 
----
+This work presents SmartAgriHub, an integrated agriculture information system that combines relational database engineering, procedural SQL logic, and machine learning to support soil-informed crop planning and digital farmer-buyer transactions. The platform models core agricultural entities including farmers, land parcels, soil reports, crops, buyers, products, and orders in a constrained MySQL schema with referential integrity and domain validation. A rule-based crop recommendation function maps soil NPK values to crop suitability ranges and prioritizes economically favorable choices using base pricing. Transactional order placement is handled through stored procedures with rollback-safe validation, while triggers maintain immutable order audit logs. A cursor-based reporting procedure provides sales-grade analytics. In parallel, a supervised ML module using an ensemble voting classifier predicts crops from nutrient and weather features, returning confidence-ranked recommendations. The system is implemented using Flask and MySQL, with modular Python ML pipelines for training and inference. Experimental outputs on a benchmark crop recommendation dataset indicate high predictive accuracy (reported around 99%+ in current configuration), demonstrating the viability of hybrid deterministic plus probabilistic decision support for small-scale digital agriculture platforms.
 
-## 🐛 Troubleshooting
+### 15.3 Keywords
 
-### MySQL Connection Issues
+Precision agriculture, crop recommendation, DBMS, soil analytics, machine learning, Flask, MySQL, triggers, stored procedures, transaction management
 
-| Issue | Solution |
-|---|---|
-| Access denied for user 'root' | Update password in `db.py` — try `''` (empty) first |
-| MySQL service not running | Windows: `net start MySQL80` or check Services (`services.msc`) |
-| Database doesn't exist | Run: `mysql -u root -p < database/schema.sql` |
-| Port 3306 not listening | Verify: `netstat -ano \| findstr :3306` |
+### 15.4 Problem and Motivation
 
-### ML Model Issues
+- Lack of integrated data systems connecting soil health and crop-market decisions
+- Need for explainable and actionable recommendations at farm level
+- Need for transparent digital transaction records across stakeholders
 
-| Issue | Solution |
-|---|---|
-| Model not found | Run: `python ml_model.py` to train |
-| Dataset not found | Download from [Kaggle](https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset), place in `ml_data/` |
-| `ModuleNotFoundError: sklearn` | Run: `pip install -r requirements.txt` |
-| Low prediction confidence | The model gives honest uncertainty for ambiguous inputs — provide crop-specific parameter values |
+### 15.5 Proposed Methodology
 
-### Flask Issues
+- Relational schema design with constraints and foreign keys
+- Deterministic SQL recommendation via nutrient range matching
+- Transaction-safe order management through procedural SQL
+- Trigger-based audit logging
+- Ensemble ML classification for confidence-aware recommendations
+- Web application integration for operational usability
 
-| Issue | Solution |
-|---|---|
-| Port 5000 in use | Kill existing process or use: `python app.py` with a different port |
-| Template not found | Ensure all HTML files exist in `templates/` folder |
-| Import errors | Run: `pip install -r requirements.txt` |
+### 15.6 Novel Contributions
 
----
+- Unified DBMS + ML stack in a single deployable student project
+- Coexistence of deterministic recommendation and ML prediction
+- End-to-end agriculture workflow from soil entry to order tracking
+- Built-in reporting and auditability through SQL constructs
 
-## 👥 Team Members
+### 15.7 Experimental Setup (Fill With Your Final Run Values)
 
-| Member | Responsibility |
-|---|---|
-| Member 1 | Farmers & Land Details (Tables, Routes, Templates) |
-| Member 2 | Soil Reports & Crop Recommendation (Tables, Functions) |
-| Member 3 | Buyers, Orders & Products (Tables, Procedures) |
-| Member 4 | Reports, Triggers, Cursors, Admin & Audit Trail |
+- Dataset: Crop_recommendation.csv
+- Features: N, P, K, temperature, humidity, ph, rainfall
+- Model: Weighted soft voting ensemble
+- Split strategy: stratified train/test
+- Validation: 5-fold cross-validation
+- Metrics: accuracy, class-wise report, confidence distribution
 
----
+### 15.8 Result Summary
 
-## 📄 License
+- SQL recommendation outputs meaningful crop matches from soil reports
+- Marketplace workflow inserts and tracks orders with proper status lifecycle
+- Triggers successfully log all inserted orders in OrderLog
+- Cursor report generates graded sales summaries
+- ML module provides high-confidence ranked predictions in real time
 
-This project was developed as part of the **DBMS Course Project — Semester IV**.
+### 15.9 Limitations
 
----
+- Current seed crop master has 10 DB crops while ML model may support more classes
+- Weather integration is currently static or user-input based in web forms
+- No production-grade authentication and role authorization in Flask layer yet
 
-## 📚 Resources
+### 15.10 Future Work
 
-- **Kaggle Dataset:** https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset
-- **scikit-learn Docs:** https://scikit-learn.org/stable/
-- **Flask Docs:** https://flask.palletsprojects.com/
-- **MySQL Docs:** https://dev.mysql.com/doc/
+- Real-time weather API ingestion and district-level forecasting
+- Price forecasting and demand prediction
+- Multilingual UI and farmer accessibility enhancements
+- Mobile-first deployment and offline data capture
+- Role-based access control and secure API tokens
 
----
+## 16. PPT Ready Outline
+
+Use this directly to build your presentation.
+
+1. Title Slide
+2. Problem Statement and Motivation
+3. Objectives and Scope
+4. System Architecture
+5. Database ER Overview
+6. Complete Table Design Summary
+7. SQL Features Demonstrated (JOIN, subquery, views, indexes, DCL/TCL)
+8. Stored Procedures, Functions, Triggers, Cursor
+9. Flask Modules and Route Flow
+10. ML Model Pipeline and Features
+11. Results and Outputs (DB + ML)
+12. Screenshots of Key Pages (Dashboard, Recommend, Orders, Reports, Admin)
+13. Challenges Faced and Solutions
+14. Conclusion and Impact
+15. Future Scope and Q/A
+
+### 16.1 Speaker Notes Hints
+
+- Emphasize why DB constraints are critical for correctness
+- Show one end-to-end use case from soil report to order
+- Explain deterministic SQL recommendation versus probabilistic ML recommendation
+
+## 17. Viva Preparation (Quick Answers)
+
+- Why use trigger for logging?
+  - Ensures audit records are auto-created at DB level regardless of app source.
+
+- Why use transaction in GenerateOrder?
+  - Prevents partial updates; order insertion and stock update remain atomic.
+
+- Why use both SQL recommendation and ML recommendation?
+  - SQL is explainable and rule-based; ML handles complex nonlinear patterns and confidence ranking.
+
+## 18. Troubleshooting
+
+- MySQL connection denied:
+  - Verify DB_CONFIG in db.py and MySQL user password
+
+- Model not found:
+  - Run python ml_model.py once to generate model files
+
+- Port conflict:
+  - Change Flask port in app.py
+
+- Missing Python packages:
+  - Re-run pip install -r requirements.txt
+
+## 19. License and Academic Context
+
+This project is developed as a Semester IV DBMS and Applied ML academic project. Reuse for learning and research with proper attribution.
+
+## 20. References
+
+- Flask Documentation: https://flask.palletsprojects.com/
+- MySQL Documentation: https://dev.mysql.com/doc/
+- scikit-learn Documentation: https://scikit-learn.org/stable/
+- Crop Recommendation Dataset: https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset
